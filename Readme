@@ -1,0 +1,62 @@
+# EmotionOS Live — Conversational Extension
+
+This is the live version of EmotionOS: instead of pre-written screenplay lines, this reads
+**your actual typed or spoken messages**, figures out the emotion underneath them, replies in a
+way that actually responds to that (not a generic assistant reply), and can speak the reply back
+with matching tone. Rapport builds or drops turn by turn, based on how the conversation goes.
+
+## What's inside
+
+```
+emotionos-live/
+├── backend/
+│   ├── main.py            FastAPI — chat + emotion inference + voice transcription
+│   └── requirements.txt
+└── frontend/
+    └── index.html          Chat UI: type or record voice, replies shown + optionally spoken
+```
+
+## How it connects to the first EmotionOS demo
+
+Same core idea, same `tts_params` output shape — the difference is where the "history" comes
+from:
+- **First demo**: history was pre-written (Maya and Theo's backstory), scenario picked from a
+  dropdown.
+- **This one**: history is the live conversation itself. Every message becomes part of memory,
+  and a running `rapport` score (0–1) shifts turn by turn based on how the exchange is actually
+  going — same mechanism as the trust/tension scores in the first demo, just live instead of
+  scripted.
+
+That's the pitch line for judges: **the emotion engine doesn't care whether the "memory" comes
+from a screenplay or a live conversation — it's the same reasoning core either way.**
+
+## Setup (Anaconda Prompt)
+
+**1. Backend:**
+```
+cd emotionos-live/backend
+pip install -r requirements.txt
+set GROQ_API_KEY=your_key_here
+uvicorn main:app --reload
+```
+
+**2. Frontend:**
+Open `emotionos-live/frontend/index.html` in Chrome. Voice input needs mic permission —
+Chrome will ask the first time you click the 🎙 button.
+
+## Demo script
+
+1. Type something neutral: "hey, how's it going" — watch rapport stay steady, reply is easy/warm.
+2. Type something frustrated: "this isn't working and I've asked twice already" — watch the
+   agent's reply tone shift (no forced cheerfulness), and rapport dip slightly.
+3. Type something that de-escalates: "sorry, that came out harsher than I meant" — watch the
+   agent respond warmly and rapport recover.
+4. Try the mic: say a message out loud instead of typing, and toggle "speak replies aloud" so the
+   agent talks back — same modulated delivery, live loop, voice in and voice out.
+
+## Notes for extending later
+- `SESSIONS` in `main.py` is in-memory and resets when the server restarts — fine for a demo,
+  but in production this would be the same Postgres/Neon-backed memory store as the first demo,
+  keyed by user ID instead of a random session ID.
+- Swapping browser speech synthesis for ElevenLabs/Deepgram is the same adapter-layer story as
+  before — the `tts_params` JSON doesn't change, only what maps it to the real engine's API.
